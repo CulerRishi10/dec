@@ -187,6 +187,12 @@
 
   footer { text-align: center; padding: 30px 20px 50px; font-weight: 700; opacity: .75; }
 
+  .sound-btn {
+    position: fixed; right: 16px; bottom: 16px; z-index: 60; width: 54px; height: 54px;
+    font-size: 26px; cursor: pointer; background: #fff; border: 3px solid var(--ink);
+    border-radius: 50%; box-shadow: 4px 4px 0 var(--ink);
+  }
+  .sound-btn:active { transform: translate(2px,2px); box-shadow: 2px 2px 0 var(--ink); }
   .pop { position: fixed; pointer-events: none; z-index: 999; font-size: 26px; animation: pop 1s ease-out forwards; }
   @keyframes pop { to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; } }
 
@@ -359,6 +365,8 @@
   </div>
 </section>
 
+<button class="sound-btn" id="soundBtn" title="Sound on/off" aria-label="Sound on/off">🔊</button>
+
 <footer>Made with ☕, ⚽ and a lot of clicking · © <span id="yr"></span> Rishi</footer>
 
 <script>
@@ -378,6 +386,68 @@
       setTimeout(() => s.remove(), 1000);
     }
   }
+  // ---------- sounds (made in code with Web Audio, no sound files) ----------
+  const sfx = (() => {
+    let ctx = null;
+    let on = localStorage.getItem("soundOn") !== "0";
+    const btn = document.getElementById("soundBtn");
+    btn.textContent = on ? "🔊" : "🔇";
+    btn.addEventListener("click", () => {
+      on = !on; localStorage.setItem("soundOn", on ? "1" : "0");
+      btn.textContent = on ? "🔊" : "🔇";
+    });
+    function ac() {
+      if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === "suspended") ctx.resume();
+      return ctx;
+    }
+    function noise(c, len) {
+      const buf = c.createBuffer(1, Math.floor(c.sampleRate * len), c.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = c.createBufferSource(); src.buffer = buf; return src;
+    }
+    return {
+      // bubble wrap: a sharp little "pop"
+      pop() {
+        if (!on) return; const c = ac(), t = c.currentTime;
+        const n = noise(c, 0.08), f = c.createBiquadFilter(), g = c.createGain();
+        f.type = "bandpass"; f.frequency.value = 1400 + Math.random() * 1600; f.Q.value = 1.2;
+        g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+        n.connect(f).connect(g).connect(c.destination); n.start(t); n.stop(t + 0.08);
+        const o = c.createOscillator(), og = c.createGain();          // tiny tonal "pip"
+        o.frequency.setValueAtTime(900 + Math.random() * 500, t); o.frequency.exponentialRampToValueAtTime(300, t + 0.05);
+        og.gain.setValueAtTime(0.25, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+        o.connect(og).connect(c.destination); o.start(t); o.stop(t + 0.06);
+      },
+      // keepy-uppy: a thumpy "boof" off the foot, a bit higher as the count goes up
+      kick(count = 0) {
+        if (!on) return; const c = ac(), t = c.currentTime;
+        const o = c.createOscillator(), g = c.createGain();
+        const base = 150 + Math.min(count, 30) * 4;
+        o.type = "sine"; o.frequency.setValueAtTime(base, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.15);
+        g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+        o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.2);
+        const n = noise(c, 0.03), f = c.createBiquadFilter(), ng = c.createGain();   // leather "slap"
+        f.type = "highpass"; f.frequency.value = 2000;
+        ng.gain.setValueAtTime(0.35, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+        n.connect(f).connect(ng).connect(c.destination); n.start(t); n.stop(t + 0.03);
+      },
+      // ball hits the ground: dull thud plus a sad little "womp"
+      thud() {
+        if (!on) return; const c = ac(), t = c.currentTime;
+        const o = c.createOscillator(), g = c.createGain();
+        o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(35, t + 0.25);
+        g.gain.setValueAtTime(1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+        o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.32);
+        const w = c.createOscillator(), wg = c.createGain();
+        w.type = "triangle"; w.frequency.setValueAtTime(330, t + 0.12); w.frequency.exponentialRampToValueAtTime(160, t + 0.6);
+        wg.gain.setValueAtTime(0.0001, t); wg.gain.setValueAtTime(0.2, t + 0.12); wg.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+        w.connect(wg).connect(c.destination); w.start(t + 0.12); w.stop(t + 0.7);
+      }
+    };
+  })();
+
   document.getElementById("nameTag").addEventListener("click", e => burst(e.clientX, e.clientY, 20));
 
   // ---------- typing effect ----------
@@ -475,6 +545,7 @@
   let x, y, vx, vy, spin, angle;
 
   function endGame() {
+    sfx.thud();
     playing = false; cancelAnimationFrame(raf);
     const r = ball.getBoundingClientRect(); burst(r.left + R, r.top + R, 10);
     ball.remove(); ball = null;
@@ -510,6 +581,7 @@
     vx = -dx * 9 + (Math.random() - 0.5) * 60;               // hit left side → goes right
     spin = -dx * 25;
     score++; scoreEl.textContent = score;
+    sfx.kick(score);
     burst(e.clientX, e.clientY, 3);
   });
 
@@ -573,6 +645,7 @@
       b.addEventListener("pointerdown", e => {
         if (b.dataset.p) return;
         b.dataset.p = 1; b.style.background = "#e9eef5"; b.style.transform = "scale(.85)";
+        sfx.pop();
         burst(e.clientX, e.clientY, 2);
       });
       bub.appendChild(b);

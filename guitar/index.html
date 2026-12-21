@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keyboard Guitar 🎸</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg1: #1b1022; --bg2: #2a1430; --ink: #fff7ea; --ink-2: #c9b8c9;
+    --amber: #ffb547; --pink: #ff5d8f; --teal: #2ec4a6; --blue: #5aa9ff;
+    --card: rgba(255,255,255,.06); --line: rgba(255,255,255,.12);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--ink); font-family: Inter, system-ui, sans-serif;
+    background: radial-gradient(1200px 600px at 20% -10%, #4a1f4f 0%, transparent 60%),
+                radial-gradient(900px 500px at 100% 10%, #3b1a2a 0%, transparent 55%),
+                linear-gradient(180deg, var(--bg2), var(--bg1));
+    overflow-x: hidden;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 22px 18px 60px; }
+  header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  h1 { font-family: Fredoka, sans-serif; font-size: clamp(30px, 5vw, 46px); margin: 0; letter-spacing: .01em; }
+  h1 span { display: inline-block; animation: wobble 2.6s ease-in-out infinite; transform-origin: 50% 80%; }
+  @keyframes wobble { 0%,100% { transform: rotate(-8deg); } 50% { transform: rotate(10deg); } }
+  .back { margin-left: auto; color: var(--ink-2); text-decoration: none; font-weight: 600; font-size: 14px; }
+  .back:hover { color: var(--ink); }
+
+  .bar { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; margin-bottom: 16px; }
+  .seg { display: inline-flex; background: rgba(0,0,0,.3); border: 1px solid var(--line); border-radius: 14px; padding: 4px; }
+  .seg button { border: 0; background: none; color: var(--ink-2); font: 700 15px Fredoka, sans-serif; padding: 8px 16px; border-radius: 10px; cursor: pointer; transition: background .2s, color .2s; }
+  .seg button.on { background: var(--amber); color: #2a1430; }
+  .field { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 14px; font-weight: 600; }
+  input[type=range] { accent-color: var(--amber); width: 110px; }
+  .toggle { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .toggle input { accent-color: var(--amber); width: 16px; height: 16px; }
+
+  .neck-card { position: relative; border-radius: 22px; padding: 14px; background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02)); border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+  canvas { display: block; width: 100%; height: 300px; border-radius: 14px; touch-action: none; cursor: pointer; }
+  .now { position: absolute; top: 24px; right: 26px; font-family: Fredoka; font-size: 44px; font-weight: 700; color: var(--amber); text-shadow: 0 4px 20px rgba(255,181,71,.45); pointer-events: none; opacity: 0; transition: opacity .15s; }
+  .now.show { opacity: 1; }
+  .start {
+    position: absolute; inset: 14px; border-radius: 14px; display: grid; place-items: center; text-align: center;
+    background: rgba(20,10,25,.72); backdrop-filter: blur(3px); cursor: pointer; z-index: 3;
+  }
+  .start b { display: block; font: 700 26px Fredoka; margin-bottom: 6px; }
+  .start span { color: var(--ink-2); }
+  .start .pick { font-size: 46px; display: block; margin-bottom: 4px; animation: bob 1.6s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-8px) rotate(8deg); } }
+
+  .panel { margin-top: 18px; }
+  .hint { color: var(--ink-2); font-size: 15px; margin: 0 0 12px; }
+  .hint kbd, .tip kbd {
+    font: 700 13px Inter; color: #2a1430; background: var(--ink); border-radius: 6px; padding: 2px 7px;
+    box-shadow: 0 2px 0 #a99; display: inline-block; margin: 0 1px;
+  }
+
+  .chords { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+  .chord {
+    position: relative; border: 1px solid var(--line); background: var(--card); border-radius: 16px; padding: 12px 10px 10px;
+    text-align: center; cursor: pointer; user-select: none; transition: transform .08s, background .2s, border-color .2s;
+  }
+  .chord:hover { background: rgba(255,255,255,.1); }
+  .chord.hit { transform: scale(.94); background: rgba(255,181,71,.25); border-color: var(--amber); }
+  .chord.cur { border-color: var(--amber); }
+  .chord .key { position: absolute; top: 8px; left: 9px; font: 700 12px Inter; color: #2a1430; background: var(--ink); border-radius: 5px; padding: 1px 6px; }
+  .chord .name { font: 700 26px Fredoka; margin-top: 6px; }
+  .chord svg { display: block; margin: 4px auto 0; }
+
+  .tips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .tip { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; font-size: 14px; color: var(--ink-2); }
+  .tip b { color: var(--ink); }
+
+  .keymap { display: grid; gap: 6px; }
+  .krow { display: grid; grid-template-columns: 92px repeat(10, 1fr); gap: 6px; align-items: center; }
+  .krow .sname { font: 700 15px Fredoka; color: var(--ink-2); }
+  .k {
+    border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 6px 2px; text-align: center; cursor: pointer;
+    user-select: none; transition: transform .08s, background .15s;
+  }
+  .k b { display: block; font: 700 15px Inter; }
+  .k small { color: var(--ink-2); font-size: 11.5px; }
+  .k.hit { transform: scale(.9); background: rgba(90,169,255,.35); }
+  .fret-head { font-size: 11.5px; color: var(--ink-2); text-align: center; }
+
+  footer { margin-top: 26px; color: var(--ink-2); font-size: 13px; }
+  @media (max-width: 640px) {
+    canvas { height: 240px; }
+    .krow { grid-template-columns: 54px repeat(10, 1fr); gap: 4px; }
+    .k b { font-size: 13px; } .k small { font-size: 10px; }
+    .now { font-size: 32px; top: 20px; right: 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span>🎸</span> Keyboard Guitar</h1>
+    <a class="back" href="../">← Back to my site</a>
+  </header>
+
+  <div class="bar">
+    <div class="seg" id="modeSeg">
+      <button data-mode="chords" class="on">🎶 Chords</button>
+      <button data-mode="solo">🎯 Solo</button>
+    </div>
+    <div class="seg" id="toneSeg">
+      <button data-tone="acoustic" class="on">Acoustic</button>
+      <button data-tone="electric">Electric ⚡</button>
+    </div>
+    <label class="field">Volume <input type="range" id="vol" min="0" max="100" value="75"></label>
+    <label class="field toggle"><input type="checkbox" id="rev" checked> Room echo</label>
+  </div>
+
+  <div class="neck-card">
+    <canvas id="neck"></canvas>
+    <div class="now" id="now"></div>
+    <div class="start" id="start"><div><span class="pick">🎸</span><b>Click or press any key to start</b><span>Browsers need one click before they play sound</span></div></div>
+  </div>
+
+  <!-- CHORDS MODE -->
+  <div class="panel" id="chordsPanel">
+    <p class="hint">Press a key to strum that chord. <kbd>Space</kbd> strums again, <kbd>Shift</kbd>+<kbd>Space</kbd> strums up, and you can also swipe across the strings with your mouse or finger.</p>
+    <div class="chords" id="chords"></div>
+    <div class="tips">
+      <div class="tip">🔥 <b>Four-chord song:</b> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> (C, G, Am, F). Loads of pop songs use these four.</div>
+      <div class="tip">🌅 <b>Chill vibe:</b> <kbd>D</kbd> <kbd>F</kbd> <kbd>A</kbd> <kbd>S</kbd> (Am, F, C, G)</div>
+      <div class="tip">🤠 <b>Campfire:</b> <kbd>G</kbd> <kbd>S</kbd> <kbd>K</kbd> <kbd>G</kbd> (D, G, A, D)</div>
+    </div>
+  </div>
+
+  <!-- SOLO MODE -->
+  <div class="panel" id="soloPanel" hidden>
+    <p class="hint">Each keyboard row is a string, and each key along the row is a fret. The first key in a row is the open string.</p>
+    <div class="keymap" id="keymap"></div>
+    <div class="tips">
+      <div class="tip">🎼 <b>Ode to Joy</b> on the B string: <kbd>Y</kbd><kbd>Y</kbd><kbd>U</kbd><kbd>O</kbd> <kbd>O</kbd><kbd>U</kbd><kbd>Y</kbd><kbd>R</kbd> <kbd>W</kbd><kbd>W</kbd><kbd>R</kbd><kbd>Y</kbd> <kbd>Y</kbd><kbd>R</kbd><kbd>R</kbd></div>
+      <div class="tip">🪜 <b>Scale:</b> <kbd>Z</kbd><kbd>C</kbd><kbd>B</kbd> → <kbd>A</kbd><kbd>D</kbd><kbd>G</kbd> → <kbd>W</kbd><kbd>R</kbd><kbd>Y</kbd> → <kbd>3</kbd><kbd>4</kbd> (G major scale, D up to G)</div>
+    </div>
+  </div>
+
+  <footer>All sound is made live in your browser with a plucked-string algorithm (Karplus–Strong). No recordings.</footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  // ---------------- music data ----------------
+  // Standard tuning, low to high: E2 A2 D3 G3 B3 E4 (MIDI numbers)
+  const TUNING = [40, 45, 50, 55, 59, 64];
+  const STRING_NAMES = ["E", "A", "D", "G", "B", "e"];
+  const midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
+  const NOTE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  const noteName = m => NOTE[m % 12] + (Math.floor(m / 12) - 1);
+
+  // fret per string, low E → high e; -1 = don't play
+  const CHORDS = [
+    { code: "KeyA", key: "A", name: "C",  frets: [-1, 3, 2, 0, 1, 0] },
+    { code: "KeyS", key: "S", name: "G",  frets: [3, 2, 0, 0, 0, 3] },
+    { code: "KeyD", key: "D", name: "Am", frets: [-1, 0, 2, 2, 1, 0] },
+    { code: "KeyF", key: "F", name: "F",  frets: [1, 3, 3, 2, 1, 1] },
+    { code: "KeyG", key: "G", name: "D",  frets: [-1, -1, 0, 2, 3, 2] },
+    { code: "KeyH", key: "H", name: "Em", frets: [0, 2, 2, 0, 0, 0] },
+    { code: "KeyJ", key: "J", name: "E",  frets: [0, 2, 2, 1, 0, 0] },
+    { code: "KeyK", key: "K", name: "A",  frets: [-1, 0, 2, 2, 2, 0] },
+    { code: "KeyL", key: "L", name: "Dm", frets: [-1, -1, 0, 2, 3, 1] },
+    { code: "Semicolon", key: ";", name: "B7", frets: [-1, 2, 1, 2, 0, 2] },
+  ];
+
+  // Solo mode: four keyboard rows = four strings (high e, B, G, D), ten keys = frets 0–9
+  const ROWS = [
+    { string: 5, codes: ["Digit1","Digit2","Digit3","Digit4","Digit5","Digit6","Digit7","Digit8","Digit9","Digit0"], keys: "1234567890" },
+    { string: 4, codes: ["KeyQ","KeyW","KeyE","KeyR","KeyT","KeyY","KeyU","KeyI","KeyO","KeyP"], keys: "QWERTYUIOP" },
+    { string: 3, codes: ["KeyA","KeyS","KeyD","KeyF","KeyG","KeyH","KeyJ","KeyK","KeyL","Semicolon"], keys: "ASDFGHJKL;" },
+    { string: 2, codes: ["KeyZ","KeyX","KeyC","KeyV","KeyB","KeyN","KeyM","Comma","Period","Slash"], keys: "ZXCVBNM,./" },
+  ];
+  const SOLO = {};
+  ROWS.forEach(r => r.codes.forEach((c, f) => SOLO[c] = { string: r.string, fret: f, key: r.keys[f] }));
+
+  // ---------------- audio ----------------
+  let ctx = null, master, dry, wet, toneIn, cache = new Map();
+  const state = { mode: "chords", tone: "acoustic", current: CHORDS[0], volume: .75, reverb: true };
+
+  function makeImpulse(seconds, decay) {
+    const len = Math.floor(ctx.sampleRate * seconds), buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+    }
+    return buf;
+  }
+  function distortionCurve(amount) {
+    const n = 2048, c = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const x = i / n * 2 - 1; c[i] = Math.tanh(amount * x) / Math.tanh(amount); }
+    return c;
+  }
+
+  function buildChain() {
+    if (toneIn) { try { toneIn.disconnect(); } catch (e) {} }
+    toneIn = ctx.createGain();
+    if (state.tone === "acoustic") {
+      const body = ctx.createBiquadFilter(); body.type = "peaking"; body.frequency.value = 180; body.Q.value = 1.1; body.gain.value = 5;
+      const air = ctx.createBiquadFilter(); air.type = "highshelf"; air.frequency.value = 3500; air.gain.value = 3;
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 7000;
+      toneIn.connect(body).connect(air).connect(lp).connect(dry);
+      lp.connect(wet);
+    } else {
+      const pre = ctx.createGain(); pre.gain.value = 3.2;
+      const shaper = ctx.createWaveShaper(); shaper.curve = distortionCurve(6); shaper.oversample = "4x";
+      const cab = ctx.createBiquadFilter(); cab.type = "lowpass"; cab.frequency.value = 3200; cab.Q.value = .8;
+      const mid = ctx.createBiquadFilter(); mid.type = "peaking"; mid.frequency.value = 800; mid.gain.value = 4;
+      const post = ctx.createGain(); post.gain.value = .28;
+      toneIn.connect(pre).connect(shaper).connect(mid).connect(cab).connect(post).connect(dry);
+      post.connect(wet);
+    }
+  }
+
+  function initAudio() {
+    if (ctx) { if (ctx.state === "suspended") ctx.resume(); return; }
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+    master = ctx.createGain(); master.gain.value = state.volume;
+    dry = ctx.createGain();
+    const verb = ctx.createConvolver(); verb.buffer = makeImpulse(2.2, 3);
+    wet = ctx.createGain(); wet.gain.value = state.reverb ? .22 : 0;
+    dry.connect(comp); wet.connect(verb).connect(comp); comp.connect(master).connect(ctx.destination);
+    buildChain();
+  }
+
+  // Karplus–Strong plucked string, rendered once per pitch and cached.
+  function stringBuffer(midi) {
+    const keyId = midi + state.tone;
+    if (cache.has(keyId)) return cache.get(keyId);
+    const sr = ctx.sampleRate, f = midiHz(midi);
+    const seconds = state.tone === "electric" ? 4 : 3.2;
+    const len = Math.floor(sr * seconds), out = new Float32Array(len);
+    const D = sr / f - 0.5;                       // loop delay; the averaging filter adds half a sample
+    const T60 = state.tone === "electric" ? 6 : 4.2;
+    const decay = Math.pow(10, -3 / (f * T60));   // loss per trip round the loop
+    const n0 = Math.ceil(D) + 2;
+    // pick burst: noise, softened a little so it isn't harsh
+    let prev = 0;
+    for (let i = 0; i < n0 && i < len; i++) { const w = Math.random() * 2 - 1; prev = prev * .45 + w * .55; out[i] = prev; }
+    const s = t => { const i = Math.floor(t), fr = t - i; return out[i] * (1 - fr) + out[i + 1] * fr; };
+    for (let i = n0; i < len; i++) out[i] = decay * 0.5 * (s(i - D) + s(i - D - 1));
+    // remove DC and normalise
+    let mean = 0; for (let i = 0; i < n0; i++) mean += out[i]; mean /= n0;
+    let peak = 0; for (let i = 0; i < len; i++) { out[i] -= mean * Math.exp(-i / (sr * .05)); peak = Math.max(peak, Math.abs(out[i])); }
+    const buf = ctx.createBuffer(1, len, sr); const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = out[i] / (peak || 1);
+    cache.set(keyId, buf);
+    return buf;
+  }
+
+  // one voice per string: a new pluck on the same string stops the old one, like a real guitar
+  const voices = new Array(6).fill(null);
+  function pluck(stringIdx, fret, when = 0, velocity = .8) {
+    const midi = TUNING[stringIdx] + fret;
+    const t = ctx.currentTime + when;
+    const old = voices[stringIdx];
+    if (old) { old.g.gain.setTargetAtTime(0, t, .015); old.src.stop(t + .1); }
+    const src = ctx.createBufferSource(); src.buffer = stringBuffer(midi);
+    const g = ctx.createGain(); g.gain.value = velocity * (stringIdx < 2 ? .75 : .6);
+    const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    if (pan) { pan.pan.value = (stringIdx - 2.5) * .08; src.connect(g).connect(pan).connect(toneIn); }
+    else src.connect(g).connect(toneIn);
+    src.start(t);
+    voices[stringIdx] = { src, g };
+    setTimeout(() => vibrate(stringIdx, fret, velocity), when * 1000);
+  }
+
+  function strum(chord, up = false, speed = 0.014) {
+    initAudio();
+    const order = [0, 1, 2, 3, 4, 5].filter(i => chord.frets[i] >= 0);
+    if (up) order.reverse();
+    order.forEach((s, k) => pluck(s, chord.frets[s], k * speed, .9 - k * .04 + Math.random() * .06));
+    // strings not in the chord are muted
+    [0, 1, 2, 3, 4, 5].forEach(i => { if (chord.frets[i] < 0 && voices[i]) { voices[i].g.gain.setTargetAtTime(0, ctx.currentTime, .02); voices[i] = null; } });
+    state.current = chord;
+    showNow(chord.name);
+    markChord(chord);
+  }
+
+  // ---------------- drawing ----------------
+  const cv = document.getElementById("neck"), g2 = cv.getContext("2d");
+  const FRETS = 10;               // positions 0..9 (0 = open)
+  const vib = Array.from({ length: 6 }, () => ({ amp: 0, fret: 0, t0: 0 }));
+  let soloHeld = {};              // string -> fret currently fretted (solo mode)
+  let W = 0, H = 0, dpr = 1;
+
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    const r = cv.getBoundingClientRect(); W = r.width; H = r.height;
+    cv.width = W * dpr; cv.height = H * dpr; g2.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize); resize();
+
+  const geo = () => {
+    const left = 46, right = W - 20, top = 34, bottom = H - 30;
+    const nut = left + 26;
+    // fret positions follow real guitar spacing (each fret ~5.6% shorter)
+    const scale = (right - nut) / (1 - Math.pow(2, -FRETS / 12));
+    const fretX = n => nut + scale * (1 - Math.pow(2, -n / 12));
+    const stringY = s => top + (bottom - top) * (5 - s) / 5;   // high e on top, like tab
+    return { left, right, top, bottom, nut, fretX, stringY };
+  };
+  const posX = (G, fret) => fret === 0 ? G.nut - 14 : (G.fretX(fret - 1) + G.fretX(fret)) / 2;
+
+  function vibrate(s, fret, v) { vib[s] = { amp: 5 + v * 4, fret, t0: performance.now() }; }
+
+  function draw(now) {
+    const G = geo();
+    g2.clearRect(0, 0, W, H);
+    // wood
+    const wood = g2.createLinearGradient(0, G.top - 20, 0, G.bottom + 20);
+    wood.addColorStop(0, "#3a2213"); wood.addColorStop(.5, "#4a2c18"); wood.addColorStop(1, "#331d10");
+    g2.fillStyle = wood;
+    roundRect(G.nut - 4, G.top - 18, G.right - G.nut + 4, G.bottom - G.top + 36, 8); g2.fill();
+    // grain
+    g2.strokeStyle = "rgba(0,0,0,.12)"; g2.lineWidth = 1;
+    for (let i = 0; i < 9; i++) { const y = G.top - 10 + i * (G.bottom - G.top + 20) / 8; g2.beginPath(); g2.moveTo(G.nut, y); g2.bezierCurveTo(W * .4, y + 6, W * .6, y - 6, G.right, y + 2); g2.stroke(); }
+    // nut
+    g2.fillStyle = "#efe6d2"; g2.fillRect(G.nut - 6, G.top - 18, 7, G.bottom - G.top + 36);
+    // frets
+    for (let n = 1; n <= FRETS; n++) {
+      const x = G.fretX(n);
+      if (x > G.right + 1) break;
+      g2.fillStyle = "#c9c4bb"; g2.fillRect(x - 1.5, G.top - 18, 3, G.bottom - G.top + 36);
+    }
+    // inlays at 3, 5, 7, 9
+    g2.fillStyle = "rgba(255,247,234,.75)";
+    [3, 5, 7, 9].forEach(n => { const x = (G.fretX(n - 1) + G.fretX(n)) / 2; g2.beginPath(); g2.arc(x, (G.top + G.bottom) / 2, 6, 0, 7); g2.fill(); });
+    // fret numbers
+    g2.fillStyle = "rgba(255,247,234,.55)"; g2.font = "600 11px Inter"; g2.textAlign = "center";
+    for (let n = 0; n < FRETS; n++) g2.fillText(n === 0 ? "open" : n, posX(G, n), G.bottom + 26);
+
+    // finger dots
+    const dots = [];
+    if (state.mode === "chords" && state.current) state.current.frets.forEach((f, s) => { if (f > 0) dots.push([s, f]); });
+    if (state.mode === "solo") Object.entries(soloHeld).forEach(([s, f]) => { if (f > 0) dots.push([+s, f]); });
+
+    // strings
+    for (let s = 0; s < 6; s++) {
+      const y = G.stringY(s), v = vib[s], age = (now - v.t0) / 1000;
+      const amp = v.amp * Math.exp(-age * 2.6);
+      const thick = 1.2 + (5 - s) * .45;
+      const startX = v.fret > 0 ? G.fretX(v.fret - 1) + 4 : G.nut;
+      // string name
+      g2.fillStyle = "rgba(255,247,234,.8)"; g2.font = "700 13px Fredoka"; g2.textAlign = "center";
+      g2.fillText(STRING_NAMES[s], G.left - 18, y + 4);
+      const muted = state.mode === "chords" && state.current && state.current.frets[s] < 0;
+      g2.strokeStyle = muted ? "rgba(200,190,180,.35)" : (s < 3 ? "#d9b26a" : "#e9e4dc");
+      g2.lineWidth = thick;
+      g2.beginPath();
+      g2.moveTo(G.nut, y);
+      if (amp > .05) {
+        g2.lineTo(startX, y);
+        const len = G.right - startX, freq = 28 + s * 6;
+        for (let x = 0; x <= len; x += 4) {
+          const env = Math.sin(Math.PI * x / len);
+          g2.lineTo(startX + x, y + env * amp * Math.sin(now / 1000 * freq + x * .02) );
+        }
+      } else g2.lineTo(G.right, y);
+      g2.stroke();
+      if (amp > .3) { g2.strokeStyle = `rgba(255,181,71,${Math.min(amp / 14, .5)})`; g2.lineWidth = thick + 6; g2.stroke(); }
+      if (muted) { g2.fillStyle = "rgba(255,93,143,.9)"; g2.font = "700 14px Inter"; g2.fillText("×", G.nut - 16, y + 5); }
+    }
+    dots.forEach(([s, f]) => {
+      const x = posX(G, f), y = G.stringY(s);
+      g2.fillStyle = "#ffb547"; g2.beginPath(); g2.arc(x, y, 11, 0, 7); g2.fill();
+      g2.fillStyle = "#2a1430"; g2.font = "700 11px Inter"; g2.textAlign = "center"; g2.fillText(noteName(TUNING[s] + f).replace(/\d/, ""), x, y + 4);
+    });
+    // solo key hints: a small key badge sitting on each string position
+    if (state.mode === "solo") {
+      g2.font = "700 11px Inter"; g2.textAlign = "center";
+      ROWS.forEach(r => r.codes.forEach((c, f) => {
+        if (soloHeld[r.string] === f && f > 0) return;           // the orange finger dot is drawn there
+        const x = posX(G, f), y = G.stringY(r.string);
+        g2.fillStyle = "rgba(30,16,36,.82)"; roundRect(x - 9, y - 9, 18, 18, 5); g2.fill();
+        g2.strokeStyle = "rgba(255,247,234,.35)"; g2.lineWidth = 1; g2.stroke();
+        g2.fillStyle = "rgba(255,247,234,.92)"; g2.fillText(r.keys[f], x, y + 4);
+      }));
+    }
+    requestAnimationFrame(draw);
+  }
+  function roundRect(x, y, w, h, r) { g2.beginPath(); g2.moveTo(x + r, y); g2.arcTo(x + w, y, x + w, y + h, r); g2.arcTo(x + w, y + h, x, y + h, r); g2.arcTo(x, y + h, x, y, r); g2.arcTo(x, y, x + w, y, r); g2.closePath(); }
+  requestAnimationFrame(draw);
+
+  // ---------------- UI ----------------
+  const nowEl = document.getElementById("now"); let nowTimer;
+  function showNow(t) { nowEl.textContent = t; nowEl.classList.add("show"); clearTimeout(nowTimer); nowTimer = setTimeout(() => nowEl.classList.remove("show"), 900); }
+
+  function chordDiagram(frets) {
+    const w = 64, h = 62, ox = 8, oy = 12, sx = (w - 16) / 5, fy = 11;
+    let svg = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`;
+    for (let i = 0; i < 6; i++) svg += `<line x1="${ox + i * sx}" y1="${oy}" x2="${ox + i * sx}" y2="${oy + fy * 4}" stroke="rgba(255,247,234,.5)" stroke-width="1"/>`;
+    for (let j = 0; j <= 4; j++) svg += `<line x1="${ox}" y1="${oy + j * fy}" x2="${ox + 5 * sx}" y2="${oy + j * fy}" stroke="rgba(255,247,234,${j ? .3 : .9})" stroke-width="${j ? 1 : 2.5}"/>`;
+    frets.forEach((f, i) => {
+      const x = ox + i * sx;
+      if (f < 0) svg += `<text x="${x}" y="${oy - 3}" font-size="8" fill="#ff5d8f" text-anchor="middle" font-weight="700">×</text>`;
+      else if (f === 0) svg += `<circle cx="${x}" cy="${oy - 5}" r="2.4" fill="none" stroke="rgba(255,247,234,.8)"/>`;
+      else svg += `<circle cx="${x}" cy="${oy + (f - .5) * fy}" r="3.6" fill="#ffb547"/>`;
+    });
+    return svg + "</svg>";
+  }
+  const chordBox = document.getElementById("chords");
+  CHORDS.forEach(c => {
+    const d = document.createElement("div");
+    d.className = "chord"; d.dataset.code = c.code;
+    d.innerHTML = `<span class="key">${c.key}</span><div class="name">${c.name}</div>${chordDiagram(c.frets)}`;
+    d.addEventListener("pointerdown", () => { start(); strum(c); });
+    chordBox.appendChild(d);
+    c.el = d;
+  });
+  function markChord(c) {
+    CHORDS.forEach(x => x.el.classList.toggle("cur", x === c));
+    c.el.classList.remove("hit"); void c.el.offsetWidth; c.el.classList.add("hit");
+    setTimeout(() => c.el.classList.remove("hit"), 120);
+  }
+
+  const km = document.getElementById("keymap");
+  km.innerHTML = `<div class="krow"><span></span>${Array.from({ length: 10 }, (_, f) => `<div class="fret-head">${f === 0 ? "open" : "fret " + f}</div>`).join("")}</div>` +
+    ROWS.map(r => `<div class="krow"><span class="sname">${STRING_NAMES[r.string]} string</span>${r.codes.map((c, f) =>
+      `<div class="k" data-code="${c}"><b>${r.keys[f]}</b><small>${noteName(TUNING[r.string] + f)}</small></div>`).join("")}</div>`).join("");
+  km.querySelectorAll(".k").forEach(k => k.addEventListener("pointerdown", () => { start(); playSolo(k.dataset.code); }));
+
+  function playSolo(code) {
+    const n = SOLO[code]; if (!n) return false;
+    initAudio();
+    pluck(n.string, n.fret, 0, .85);
+    soloHeld[n.string] = n.fret;
+    showNow(noteName(TUNING[n.string] + n.fret));
+    const k = km.querySelector(`[data-code="${code}"]`);
+    if (k) { k.classList.remove("hit"); void k.offsetWidth; k.classList.add("hit"); setTimeout(() => k.classList.remove("hit"), 140); }
+    return true;
+  }
+
+  // mode + tone + volume + reverb
+  document.querySelectorAll("#modeSeg button").forEach(b => b.onclick = () => {
+    state.mode = b.dataset.mode;
+    document.querySelectorAll("#modeSeg button").forEach(x => x.classList.toggle("on", x === b));
+    document.getElementById("chordsPanel").hidden = state.mode !== "chords";
+    document.getElementById("soloPanel").hidden = state.mode !== "solo";
+    soloHeld = {}; b.blur();
+  });
+  document.querySelectorAll("#toneSeg button").forEach(b => b.onclick = () => {
+    state.tone = b.dataset.tone;
+    document.querySelectorAll("#toneSeg button").forEach(x => x.classList.toggle("on", x === b));
+    if (ctx) buildChain();
+    b.blur();
+  });
+  document.getElementById("vol").oninput = e => { state.volume = e.target.value / 100; if (master) master.gain.setTargetAtTime(state.volume, ctx.currentTime, .02); };
+  document.getElementById("rev").onchange = e => { state.reverb = e.target.checked; if (wet) wet.gain.setTargetAtTime(state.reverb ? .22 : 0, ctx.currentTime, .05); e.target.blur(); };
+
+  // first interaction unlocks audio
+  const startEl = document.getElementById("start");
+  function start() { initAudio(); startEl.style.display = "none"; }
+  startEl.addEventListener("pointerdown", e => { e.stopPropagation(); start(); strum(state.current); });
+
+  // keyboard
+  const chordByCode = Object.fromEntries(CHORDS.map(c => [c.code, c]));
+  window.addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.repeat) { if (e.code === "Space") e.preventDefault(); return; }
+    const t = e.target; if (t && (t.tagName === "INPUT" && t.type !== "checkbox" && t.type !== "range")) return;
+    if (startEl.style.display !== "none") start();
+    if (e.code === "Space") { e.preventDefault(); if (state.mode === "chords") strum(state.current, e.shiftKey); return; }
+    if (state.mode === "chords" && chordByCode[e.code]) { e.preventDefault(); strum(chordByCode[e.code], e.shiftKey); return; }
+    if (state.mode === "solo" && SOLO[e.code]) { e.preventDefault(); playSolo(e.code); }
+  });
+
+  // swipe across strings to strum (mouse or touch), tap a fret in solo mode
+  let lastY = null, dragging = false;
+  function stringAt(y) { const G = geo(); for (let s = 0; s < 6; s++) if (Math.abs(G.stringY(s) - y) < 9) return s; return -1; }
+  cv.addEventListener("pointerdown", e => {
+    start();
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (state.mode === "solo") {
+      const G = geo(); const s = stringAt(y);
+      let best = 0, bd = 1e9; for (let f = 0; f < FRETS; f++) { const d = Math.abs(posX(G, f) - x); if (d < bd) { bd = d; best = f; } }
+      if (s >= 0) { pluck(s, best, 0, .85); soloHeld[s] = best; showNow(noteName(TUNING[s] + best)); }
+      return;
+    }
+    dragging = true; lastY = y; cv.setPointerCapture(e.pointerId);
+    const s = stringAt(y); if (s >= 0 && state.current.frets[s] >= 0) pluck(s, state.current.frets[s], 0, .8);
+  });
+  cv.addEventListener("pointermove", e => {
+    if (!dragging || state.mode !== "chords") return;
+    const r = cv.getBoundingClientRect(), y = e.clientY - r.top, G = geo();
+    for (let s = 0; s < 6; s++) {
+      const sy = G.stringY(s);
+      if ((lastY - sy) * (y - sy) < 0 && state.current.frets[s] >= 0) pluck(s, state.current.frets[s], 0, .8);
+    }
+    lastY = y;
+  });
+  const endDrag = () => { dragging = false; lastY = null; };
+  cv.addEventListener("pointerup", endDrag); cv.addEventListener("pointercancel", endDrag);
+})();
+</script>
+</body>
+</html>

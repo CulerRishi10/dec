@@ -114,7 +114,6 @@
   }
   .avatar:hover { transform: rotate(8deg) scale(1.04); }
   .about p { font-size: 19px; line-height: 1.6; margin: 0 0 12px; }
-  .facts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
   .chip {
     font-weight: 800; font-size: 15px; padding: 7px 14px; border: 2.5px solid var(--ink);
     border-radius: 999px; background: var(--cream);
@@ -137,14 +136,13 @@
   .game { text-align: center; background: var(--green); color: #fff; display: flex; flex-direction: column; }
   .game h3 { margin: 0 0 6px; font-size: 26px; }
   .arena {
-    position: relative; flex: 1; min-height: 220px; margin: 12px 0; background: #ffffff33;
+    position: relative; flex: 1; min-height: 280px; touch-action: none; margin: 12px 0; background: #ffffff33;
     border: 3px dashed #fff; border-radius: 16px; overflow: hidden;
   }
   .target {
-    position: absolute; width: 54px; height: 54px; font-size: 40px; line-height: 54px;
-    cursor: pointer; user-select: none; transition: transform .1s;
+    position: absolute; width: 54px; height: 54px; font-size: 46px; line-height: 54px;
+    text-align: center; cursor: pointer; user-select: none; will-change: transform;
   }
-  .target:active { transform: scale(.8); }
   .score { font-family: "Fredoka"; font-size: 20px; font-weight: 600; }
   .arena .msg { position: absolute; inset: 0; display: grid; place-items: center; font-family: "Fredoka"; font-size: 22px; font-weight: 600; padding: 12px; }
 
@@ -197,7 +195,6 @@
 
   @media (max-width: 760px) {
     .about { grid-template-columns: 1fr; text-align: center; justify-items: center; }
-    .facts { justify-content: center; }
     .bored-wrap { grid-template-columns: 1fr; }
     nav a { padding: 6px 10px; font-size: 14px; }
   }
@@ -239,13 +236,6 @@
       <!-- ✏️ EDIT: write a few lines about yourself -->
       <p>Hi! I'm <b>Rishi</b>, a football-loving, game-playing person who's just started building things on the internet.</p>
       <p>This website is my little corner of the web: what I'm into, what I'm making, and what to do when there's nothing to do.</p>
-      <div class="facts">
-        <!-- ✏️ EDIT: quick facts about you -->
-        <span class="chip">⚽ Culer for life</span>
-        <span class="chip">🎮 Gamer</span>
-        <span class="chip">💻 Learning to code</span>
-        <span class="chip">📍 Planet Earth</span>
-      </div>
     </div>
   </div>
 </section>
@@ -266,9 +256,9 @@
     </div>
 
     <div class="card game">
-      <h3>⚽ Catch the ball</h3>
-      <div class="score">Score: <span id="score">0</span> · Time: <span id="time">20</span>s · Best: <span id="best">0</span></div>
-      <div class="arena" id="arena"><div class="msg" id="arenaMsg">Tap the ball as many times as you can in 20 seconds!</div></div>
+      <h3>⚽ Keepy-uppies</h3>
+      <div class="score">Kicks: <span id="score">0</span> · Best: <span id="best">0</span></div>
+      <div class="arena" id="arena"><div class="msg" id="arenaMsg">Tap the ball to kick it up. Don't let it touch the ground!</div></div>
       <button class="btn" id="startBtn">Start ▶</button>
     </div>
   </div>
@@ -476,39 +466,64 @@
     burst(e.clientX, e.clientY, 8);
   });
 
-  // ---------- catch the ball ----------
+  // ---------- keepy-uppies (juggling) ----------
   const arena = document.getElementById("arena"), arenaMsg = document.getElementById("arenaMsg");
-  const scoreEl = document.getElementById("score"), timeEl = document.getElementById("time"), bestEl = document.getElementById("best");
+  const scoreEl = document.getElementById("score"), bestEl = document.getElementById("best");
   let best = +(localStorage.getItem("ballBest") || 0); bestEl.textContent = best;
-  let score = 0, timer = null, ball = null;
-  function moveBall() {
-    const w = arena.clientWidth - 54, h = arena.clientHeight - 54;
-    ball.style.left = Math.random() * w + "px";
-    ball.style.top = Math.random() * h + "px";
+  const R = 27;                       // ball radius (px)
+  let score = 0, playing = false, ball = null, raf = null, last = 0;
+  let x, y, vx, vy, spin, angle;
+
+  function endGame() {
+    playing = false; cancelAnimationFrame(raf);
+    const r = ball.getBoundingClientRect(); burst(r.left + R, r.top + R, 10);
+    ball.remove(); ball = null;
+    let msg = `It hit the ground! ${score} kick${score === 1 ? "" : "s"}. `;
+    if (score > best) { best = score; localStorage.setItem("ballBest", best); bestEl.textContent = best; msg += "New best! 🏆"; }
+    else msg += "Go again? 🔁";
+    arenaMsg.textContent = msg; arenaMsg.style.display = "grid";
   }
+
+  function step(now) {
+    const dt = Math.min((now - last) / 1000, 0.033); last = now;
+    const W = arena.clientWidth, H = arena.clientHeight;
+    const gravity = 900 + Math.min(score, 40) * 18;   // gets a little harder as you go
+    vy += gravity * dt;
+    x += vx * dt; y += vy * dt;
+    angle += spin * dt; spin *= 0.99;
+    if (x < R) { x = R; vx = Math.abs(vx) * 0.8; }          // bounce off side walls
+    if (x > W - R) { x = W - R; vx = -Math.abs(vx) * 0.8; }
+    if (y < R) { y = R; vy = Math.abs(vy) * 0.5; }          // bump the ceiling
+    ball.style.transform = `translate(${x - R}px, ${y - R}px) rotate(${angle}deg)`;
+    if (y > H - R) return endGame();                          // touched the ground
+    raf = requestAnimationFrame(step);
+  }
+
+  // tap anywhere near the ball to kick it, where you hit it decides the direction
+  arena.addEventListener("pointerdown", e => {
+    if (!playing) return;
+    const a = arena.getBoundingClientRect();
+    const px = e.clientX - a.left, py = e.clientY - a.top;
+    const dx = px - x, dy = py - y;
+    if (Math.hypot(dx, dy) > R * 1.7) return;               // missed the ball
+    vy = -(430 + Math.random() * 60);
+    vx = -dx * 9 + (Math.random() - 0.5) * 60;               // hit left side → goes right
+    spin = -dx * 25;
+    score++; scoreEl.textContent = score;
+    burst(e.clientX, e.clientY, 3);
+  });
+
   document.getElementById("startBtn").addEventListener("click", () => {
-    if (timer) return;
+    if (playing) return;
     score = 0; scoreEl.textContent = 0;
-    let t = 20; timeEl.textContent = t;
     arenaMsg.style.display = "none";
     ball = document.createElement("div");
     ball.className = "target"; ball.textContent = "⚽";
-    ball.addEventListener("pointerdown", e => {
-      score++; scoreEl.textContent = score;
-      burst(e.clientX, e.clientY, 4);
-      moveBall();
-    });
-    arena.appendChild(ball); moveBall();
-    timer = setInterval(() => {
-      t--; timeEl.textContent = t;
-      if (t <= 0) {
-        clearInterval(timer); timer = null; ball.remove();
-        let msg = `You scored ${score}! `;
-        if (score > best) { best = score; localStorage.setItem("ballBest", best); bestEl.textContent = best; msg += "New best! 🏆"; }
-        else msg += "Go again? 🔁";
-        arenaMsg.textContent = msg; arenaMsg.style.display = "grid";
-      }
-    }, 1000);
+    ball.style.left = ball.style.top = "0";
+    arena.appendChild(ball);
+    x = arena.clientWidth / 2; y = R + 10; vx = (Math.random() - 0.5) * 80; vy = 0; spin = 0; angle = 0;
+    playing = true; last = performance.now();
+    raf = requestAnimationFrame(step);
   });
 
   // ---------- reaction test ----------

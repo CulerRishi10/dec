@@ -138,6 +138,11 @@
   .takeaways p { margin: 0; }
   .caveats { margin-top: 18px; font-size: 14.5px; color: #444; }
   .caveats li { margin: 5px 0; }
+  .team { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .member { display: flex; align-items: center; gap: 14px; }
+  .avatar { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 20px; color: #fff; flex: none; }
+  .member .name { font-weight: 700; font-size: 17px; }
+  .member .role { font-size: 13.5px; color: var(--ink-2); }
   footer { padding: 36px 0 60px; color: var(--ink-2); font-size: 14px; border-top: 1px solid var(--border); }
 
   @media (max-width: 880px) {
@@ -160,10 +165,11 @@
   <a href="#results">Results</a>
   <a href="#how">How it works</a>
   <a href="#takeaways">Takeaways</a>
+  <a href="#team">Team</a>
 </div></nav>
 
 <header class="hero"><div class="wrap">
-  <div class="eyebrow">Machine Learning for Electronics · course project</div>
+  <div class="eyebrow">Machine Learning for Electronics · course project · by Rishikesh, Rithvik and Neev</div>
   <h1>Tuning transistor recipes without breaking the rules: <span class="ei">Expected Improvement</span> vs <span class="so">SafeOpt</span></h1>
   <p class="lede">
     We simulated how three planar nMOS transistors respond to an implant-and-anneal recipe, then asked two
@@ -340,6 +346,16 @@
     <li>The study replays fixed pools of 100 recipes per device. It doesn't estimate manufacturing yield or real savings.</li>
     <li>β = 1 was picked after looking at the β grid, so those results are exploratory. Zero observed violations is not a formal guarantee.</li>
   </ul>
+</div></section>
+
+<section id="team"><div class="wrap">
+  <h2>Team</h2>
+  <p class="sub">The people behind the simulations, the optimisers and the analysis.</p>
+  <div class="team">
+    <div class="card member"><div class="avatar" style="background:#257de0">R</div><div><div class="name">Rishikesh</div><div class="role">Team member</div></div></div>
+    <div class="card member"><div class="avatar" style="background:#f47230">R</div><div><div class="name">Rithvik</div><div class="role">Team member</div></div></div>
+    <div class="card member"><div class="avatar" style="background:#00a888">N</div><div><div class="name">Neev</div><div class="role">Team member</div></div></div>
+  </div>
 </div></section>
 
 <footer><div class="wrap">

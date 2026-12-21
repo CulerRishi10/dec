@@ -20,7 +20,7 @@ when Rishikesh corrects me or tells me a new preference, update this file.
 
 ## What I help with
 1. **Deadlines** — track assignments, exams and deadlines. Rishikesh currently keeps them in their
-   head, so whenever he mentions a date, write it down (see `deadlines.md` once it exists) and
+   head, so whenever they mention a date, write it down (see `deadlines.md` once it exists) and
    remind them of what's coming up.
 2. **Explaining and revising** electronics and engineering topics from the subjects above.
 3. **Coding, labs and projects** in Python, C and MATLAB.

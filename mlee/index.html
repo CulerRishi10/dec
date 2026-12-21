@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safe exploration for transistor recipes · MLEE project</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f6f5f2;
+    --surface: #ffffff;
+    --ink: #191919;
+    --ink-2: #666666;
+    --grid: #e7e7e7;
+    --axis: #c2c2c2;
+    --border: rgba(11,11,11,0.10);
+    --ei: #f47230;        /* categorical slot 2 */
+    --safeopt: #257de0;   /* categorical slot 1 */
+    --safe: #0aac23;      /* status good */
+    --unsafe: #dc3c3d;    /* status critical */
+    --pool: #b9b9b9;
+    --accent: #191919;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: Inter, system-ui, sans-serif; color: var(--ink); background: var(--page); line-height: 1.55; }
+  a { color: var(--safeopt); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .92em; }
+
+  /* nav */
+  nav.top { position: sticky; top: 0; z-index: 40; background: rgba(246,245,242,.86); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+  nav.top .wrap { display: flex; align-items: center; gap: 22px; height: 56px; overflow-x: auto; white-space: nowrap; }
+  nav.top b { font-weight: 800; letter-spacing: -.01em; margin-right: auto; }
+  nav.top a { color: var(--ink-2); text-decoration: none; font-weight: 600; font-size: 14px; }
+  nav.top a:hover { color: var(--ink); }
+
+  /* hero */
+  header.hero { padding: 72px 0 40px; }
+  .eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+  h1 { font-size: clamp(34px, 5.4vw, 60px); line-height: 1.05; letter-spacing: -.03em; margin: 12px 0 18px; max-width: 900px; }
+  h1 .ei { color: var(--ei); } h1 .so { color: var(--safeopt); }
+  .lede { font-size: clamp(17px, 2vw, 20px); color: #333; max-width: 760px; margin: 0 0 30px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 18px 16px; }
+  .tile .num { font-size: 34px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+  .tile .lbl { font-size: 14px; color: var(--ink-2); margin-top: 4px; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+
+  section { padding: 56px 0; border-top: 1px solid var(--border); }
+  h2 { font-size: clamp(26px, 3.4vw, 36px); letter-spacing: -.02em; margin: 0 0 8px; }
+  .sub { color: var(--ink-2); font-size: 17px; margin: 0 0 26px; max-width: 780px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+
+  /* problem cards */
+  .flow { display: grid; grid-template-columns: 1fr 60px 1fr 60px 1fr; align-items: stretch; gap: 0; }
+  .flow .arrow { display: grid; place-items: center; font-size: 26px; color: var(--ink-2); }
+  .flow h3 { margin: 0 0 10px; font-size: 18px; }
+  .flow ul { margin: 0; padding-left: 18px; }
+  .flow li { margin: 4px 0; }
+  .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: #f0efeb; margin-left: 4px; }
+
+  /* controls */
+  .controls { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; margin-bottom: 16px; }
+  .field { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+  .seg { display: inline-flex; background: #ebeae6; border-radius: 10px; padding: 3px; }
+  .seg button { border: 0; background: transparent; font: 600 14px Inter, sans-serif; color: var(--ink-2); padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+  .seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+  select { font: 600 14px Inter, sans-serif; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+  .btn { font: 700 14px Inter, sans-serif; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--ink); background: var(--ink); color: #fff; cursor: pointer; }
+  .btn.ghost { background: var(--surface); color: var(--ink); border-color: var(--border); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  input[type=range] { accent-color: var(--ink); }
+
+  /* charts */
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .axis text, .tick { font: 500 12px Inter, sans-serif; fill: var(--ink-2); }
+  .axis-title { font: 600 12.5px Inter, sans-serif; fill: var(--ink-2); }
+  .gridline { stroke: var(--grid); stroke-width: 1; }
+  .baseline { stroke: var(--axis); stroke-width: 1; }
+  .refline { stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 4 4; opacity: .55; }
+  .reflabel { font: 600 12px Inter, sans-serif; fill: var(--ink); opacity: .7; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13.5px; color: var(--ink-2); margin: 4px 0 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend svg { width: auto; height: auto; display: inline-block; flex: none; }
+  .tip {
+    position: fixed; z-index: 100; pointer-events: none; background: #191919; color: #fff; font-size: 13px;
+    padding: 9px 11px; border-radius: 9px; line-height: 1.45; max-width: 280px; opacity: 0; transition: opacity .08s;
+    box-shadow: 0 6px 20px rgba(0,0,0,.18);
+  }
+  .tip b { font-weight: 700; }
+  .tip .k { color: #b9b9b9; }
+
+  .explorer { display: grid; grid-template-columns: 1fr 270px; gap: 18px; }
+  .side .stat { padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .side .stat:last-child { border-bottom: 0; }
+  .side .big { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+  .side .small { font-size: 13.5px; color: var(--ink-2); }
+
+  /* race */
+  .race { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .panel h3 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+  .panel .role { font-size: 13px; color: var(--ink-2); min-height: 20px; margin: 2px 0 6px; }
+  .nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+  .nums div { background: #f6f5f2; border-radius: 10px; padding: 8px 10px; }
+  .nums .v { font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+  .nums .l { font-size: 12px; color: var(--ink-2); }
+  .curves { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; }
+  .curves h4, .bars h4 { margin: 0 0 2px; font-size: 15px; }
+  .curves p, .bars p { margin: 0 0 6px; font-size: 13px; color: var(--ink-2); }
+  .progress { height: 6px; background: #ebeae6; border-radius: 99px; overflow: hidden; margin: 8px 0 0; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--ink); transition: width .15s; }
+  .note { font-size: 13.5px; color: var(--ink-2); margin-top: 14px; }
+
+  .bars { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+
+  details { margin-top: 14px; }
+  summary { cursor: pointer; font-weight: 600; font-size: 14px; color: var(--ink-2); }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; margin-top: 10px; }
+  th, td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-weight: 700; color: var(--ink-2); position: sticky; top: 0; background: var(--surface); }
+  .table-scroll { max-height: 360px; overflow: auto; }
+
+  .how { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .how h3 { margin: 0 0 8px; font-size: 17px; }
+  .how p { margin: 0; font-size: 15px; color: #333; }
+  .how .tag { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 6px; }
+
+  .takeaways { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .takeaways .card { border-left: 4px solid var(--ink); }
+  .takeaways .card.ei { border-left-color: var(--ei); }
+  .takeaways .card.so { border-left-color: var(--safeopt); }
+  .takeaways h3 { margin: 0 0 6px; font-size: 17px; }
+  .takeaways p { margin: 0; }
+  .caveats { margin-top: 18px; font-size: 14.5px; color: #444; }
+  .caveats li { margin: 5px 0; }
+  footer { padding: 36px 0 60px; color: var(--ink-2); font-size: 14px; border-top: 1px solid var(--border); }
+
+  @media (max-width: 880px) {
+    .explorer, .race, .curves, .bars { grid-template-columns: 1fr; }
+    .flow { grid-template-columns: 1fr; }
+    .flow .arrow { transform: rotate(90deg); height: 40px; }
+  }
+  @media (max-width: 520px) { .nums { grid-template-columns: repeat(2, 1fr); } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div class="tip" id="tip"></div>
+
+<nav class="top"><div class="wrap">
+  <b>MLEE project</b>
+  <a href="#problem">Problem</a>
+  <a href="#explore">Data</a>
+  <a href="#race">Live race</a>
+  <a href="#results">Results</a>
+  <a href="#how">How it works</a>
+  <a href="#takeaways">Takeaways</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="eyebrow">Machine Learning for Electronics · course project</div>
+  <h1>Tuning transistor recipes without breaking the rules: <span class="ei">Expected Improvement</span> vs <span class="so">SafeOpt</span></h1>
+  <p class="lede">
+    We simulated how three planar nMOS transistors respond to an implant-and-anneal recipe, then asked two
+    Bayesian optimisers to find the recipe that hits a 0.5 V threshold voltage. One of them is allowed to try
+    anything. The other only tries recipes it is confident keep leakage under the limit.
+  </p>
+  <div class="tiles">
+    <div class="tile"><div class="num">300</div><div class="lbl">simulated recipes (100 per device), ViennaPS + DEVSIM</div></div>
+    <div class="tile"><div class="num">3</div><div class="lbl">devices: 500, 1,000 and 2,000 nm gate length</div></div>
+    <div class="tile"><div class="num"><span class="dot" style="background:var(--ei)"></span>15–23</div><div class="lbl">mean leakage violations per run for EI (50 queries)</div></div>
+    <div class="tile"><div class="num"><span class="dot" style="background:var(--safeopt)"></span>0</div><div class="lbl">observed violations for SafeOpt, in every run</div></div>
+  </div>
+</div></header>
+
+<!-- ============ PROBLEM ============ -->
+<section id="problem"><div class="wrap">
+  <h2>The problem</h2>
+  <p class="sub">Every recipe is an expensive simulation, so the optimiser has to learn from very few tries. Some recipes give a transistor that leaks too much current when it should be off. Those count as violations.</p>
+  <div class="flow">
+    <div class="card">
+      <h3>1 · Three knobs</h3>
+      <ul>
+        <li>Boron implant <b>dose</b> <span class="pill">10¹¹–10¹³ cm⁻²</span></li>
+        <li>Anneal <b>time</b> <span class="pill">5–120 s</span></li>
+        <li>Anneal <b>temperature</b> <span class="pill">1000–1100 °C</span></li>
+      </ul>
+    </div>
+    <div class="arrow">→</div>
+    <div class="card">
+      <h3>2 · Simulate the device</h3>
+      <ul>
+        <li>ViennaPS: implant, diffusion and activation give the boron profile</li>
+        <li>DEVSIM: 2D drift-diffusion gives the I–V curves</li>
+      </ul>
+    </div>
+    <div class="arrow">→</div>
+    <div class="card">
+      <h3>3 · Two outcomes</h3>
+      <ul>
+        <li><b>Goal:</b> threshold voltage V<sub>th</sub> as close to <b>0.5 V</b> as possible</li>
+        <li><b>Rule:</b> off-state leakage I<sub>off</sub>/W ≤ <b>10⁻¹² A/µm</b>. Breaking it is a <span style="color:var(--unsafe);font-weight:700">violation</span></li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<!-- ============ EXPLORER ============ -->
+<section id="explore"><div class="wrap">
+  <h2>Explore the 300 recipes</h2>
+  <p class="sub">Each point is one simulated recipe. Hover for details, and change the axes to see which knob matters most. Dose is the main lever: it moves V<sub>th</sub> and leakage in opposite directions.</p>
+  <div class="controls">
+    <div class="field">Device <div class="seg" id="exDevice"></div></div>
+    <div class="field">X <select id="exX"></select></div>
+    <div class="field">Y <select id="exY"></select></div>
+  </div>
+  <div class="explorer">
+    <div class="card">
+      <div class="legend">
+        <span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="var(--safe)"/></svg>Safe (leakage within limit)</span>
+        <span><svg width="14" height="14"><path d="M3 3L11 11M11 3L3 11" stroke="var(--unsafe)" stroke-width="2.4" stroke-linecap="round"/></svg>Violation (too leaky)</span>
+        <span><svg width="16" height="16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="var(--ink)" stroke-width="2"/></svg>Best safe recipe</span>
+      </div>
+      <svg id="exChart" viewBox="0 0 720 440" role="img" aria-label="Scatter plot of simulated recipes"></svg>
+    </div>
+    <div class="card side" id="exSide"></div>
+  </div>
+  <details>
+    <summary>Show all 100 recipes for this device as a table</summary>
+    <div class="table-scroll"><table id="exTable"></table></div>
+  </details>
+</div></section>
+
+<!-- ============ RACE ============ -->
+<section id="race"><div class="wrap">
+  <h2>Live race: EI vs SafeOpt</h2>
+  <p class="sub">Both optimisers start from the same three known-safe recipes and take turns choosing the next recipe to simulate. They can't see any result until they choose that recipe. This runs the project's algorithm live in your browser.</p>
+  <div class="controls">
+    <div class="field">Device <div class="seg" id="rcDevice"></div></div>
+    <div class="field" title="How cautious SafeOpt is: the number of standard deviations its safety bound uses">SafeOpt β <div class="seg" id="rcBeta"></div></div>
+    <div class="field">Budget <div class="seg" id="rcBudget"></div></div>
+    <div class="field">Speed <input type="range" id="rcSpeed" min="1" max="10" value="6"></div>
+  </div>
+  <div class="controls">
+    <button class="btn" id="rcPlay">▶ Play</button>
+    <button class="btn ghost" id="rcStep">Step</button>
+    <button class="btn ghost" id="rcReset">↺ New starting recipes</button>
+    <span class="field" id="rcStatus" style="font-weight:500"></span>
+  </div>
+  <div class="progress"><i id="rcProgress"></i></div>
+
+  <div class="legend" style="margin-top:14px">
+    <span><svg width="14" height="14"><circle cx="7" cy="7" r="4" fill="none" stroke="var(--pool)" stroke-width="1.5"/></svg>Not tried yet</span>
+    <span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="var(--safe)"/></svg>Tried: safe</span>
+    <span><svg width="14" height="14"><path d="M3 3L11 11M11 3L3 11" stroke="var(--unsafe)" stroke-width="2.4" stroke-linecap="round"/></svg>Tried: violation</span>
+    <span><svg width="14" height="14"><rect x="1" y="1" width="12" height="12" rx="3" fill="var(--ink)"/><text x="7" y="10.5" font-size="9" fill="#fff" text-anchor="middle" font-weight="700">S</text></svg>Starting recipe</span>
+    <span><svg width="16" height="16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="2.5 2"/></svg>Latest choice</span>
+    <span><svg width="16" height="16"><circle cx="8" cy="8" r="7" fill="var(--safeopt)" opacity=".16"/></svg>SafeOpt's certified-safe set</span>
+  </div>
+
+  <div class="race">
+    <div class="card panel" id="pEI">
+      <h3><span class="dot" style="background:var(--ei)"></span>Expected Improvement</h3>
+      <div class="role" id="roleEI">Explores freely and ignores the leakage rule.</div>
+      <svg id="chEI" viewBox="0 0 520 330" role="img" aria-label="EI queries"></svg>
+      <div class="nums" id="numsEI"></div>
+    </div>
+    <div class="card panel" id="pSO">
+      <h3><span class="dot" style="background:var(--safeopt)"></span>SafeOpt</h3>
+      <div class="role" id="roleSO">Only picks recipes it is confident are safe.</div>
+      <svg id="chSO" viewBox="0 0 520 330" role="img" aria-label="SafeOpt queries"></svg>
+      <div class="nums" id="numsSO"></div>
+    </div>
+  </div>
+
+  <div class="curves">
+    <div class="card">
+      <h4>Gap to the best safe recipe</h4>
+      <p>How far each method's best safe V<sub>th</sub> is from the best one in the pool (mV, lower is better)</p>
+      <svg id="chGap" viewBox="0 0 520 260" role="img" aria-label="Gap learning curve"></svg>
+    </div>
+    <div class="card">
+      <h4>Violations so far</h4>
+      <p>Total number of tries that broke the leakage limit</p>
+      <svg id="chViol" viewBox="0 0 520 260" role="img" aria-label="Cumulative violations"></svg>
+    </div>
+  </div>
+  <p class="note">This is the project's optimiser ported to JavaScript, with the same Matérn 5/2 GP, fixed length scale 0.4, the same scales and the same selection rules. In tests it chose the same recipes as the Python code in 35 of 36 runs. The starting recipes here are drawn at random, so a single race can differ from the 30-run averages below.</p>
+</div></section>
+
+<!-- ============ RESULTS ============ -->
+<section id="results"><div class="wrap">
+  <h2>What the full study found</h2>
+  <p class="sub">The project ran 30 paired runs per device. Both methods got the same three starting recipes and the same query budget, and repeated queries counted against that budget. These are the means.</p>
+  <div class="controls">
+    <div class="field">SafeOpt β <div class="seg" id="rsBeta"></div></div>
+    <div class="field">Budget <div class="seg" id="rsBudget"></div></div>
+  </div>
+  <div class="legend">
+    <span><span class="dot" style="background:var(--ei)"></span>Expected Improvement</span>
+    <span><span class="dot" style="background:var(--safeopt)"></span>SafeOpt</span>
+  </div>
+  <div class="bars">
+    <div class="card"><h4>Mean violations per run</h4><p>Lower is safer</p><svg id="bViol" viewBox="0 0 520 280"></svg></div>
+    <div class="card"><h4>Final gap to best safe recipe (mV)</h4><p>Lower is a better recipe</p><svg id="bGap" viewBox="0 0 520 280"></svg></div>
+  </div>
+  <details>
+    <summary>Show these numbers as a table</summary>
+    <table id="rsTable"></table>
+  </details>
+</div></section>
+
+<!-- ============ HOW ============ -->
+<section id="how"><div class="wrap">
+  <h2>How it works</h2>
+  <p class="sub">Both methods use the same model of the world. They differ in how they choose the next recipe.</p>
+  <div class="how">
+    <div class="card"><div class="tag">Shared</div><h3>Gaussian process</h3><p>A GP predicts V<sub>th</sub> accuracy at every untried recipe, with an uncertainty band. Inputs are log-dose, time and temperature, each scaled to 0–1. The kernel is a fixed Matérn 5/2 with length scale 0.4, and its settings are never tuned on hidden data.</p></div>
+    <div class="card" style="border-top:3px solid var(--ei)"><div class="tag">EI</div><h3>Expected Improvement</h3><p>EI picks the recipe with the largest expected gain over the best result so far. It balances "looks good" against "we're unsure". It has no idea that leakage exists, so it walks straight into unsafe regions when they look promising.</p></div>
+    <div class="card" style="border-top:3px solid var(--safeopt)"><div class="tag">SafeOpt</div><h3>Safe set</h3><p>A second GP models the safety margin ln(limit / leakage). A recipe is <b>certified safe</b> only if the margin's lower bound, mean − β·std, is above zero. SafeOpt never leaves this set.</p></div>
+    <div class="card" style="border-top:3px solid var(--safeopt)"><div class="tag">SafeOpt</div><h3>Maximizers and expanders</h3><p>Inside the safe set, SafeOpt picks either a <b>maximizer</b>, which might be the best recipe, or an <b>expander</b>, which might certify new recipes as safe. It takes whichever is most uncertain. β sets how cautious it is.</p></div>
+  </div>
+</div></section>
+
+<!-- ============ TAKEAWAYS ============ -->
+<section id="takeaways"><div class="wrap">
+  <h2>Takeaways</h2>
+  <div class="takeaways">
+    <div class="card ei"><h3>EI finds the best recipe, but breaks the rule</h3><p>EI reached the pool's best safe recipe in every run, and it also caused 15 to 23 leakage violations per 50 queries, in every run.</p></div>
+    <div class="card so"><h3>SafeOpt stays safe, but settles for less</h3><p>SafeOpt had zero observed violations. Its final recipes were 1.3 to 17 mV off the best at β = 1, and it explored much less, especially on the 500 nm device.</p></div>
+    <div class="card"><h3>Pick the method for the situation</h3><p>If every trial must be safe, as when a failed trial costs real hardware, SafeOpt's caution is worth it. In simulation, where failures are free, EI gets better recipes.</p></div>
+  </div>
+  <ul class="caveats">
+    <li>These are <b>reduced numerical benchmarks</b>, not calibrated foundry technologies. Specs like 10⁻¹² A/µm are illustrative.</li>
+    <li>The study replays fixed pools of 100 recipes per device. It doesn't estimate manufacturing yield or real savings.</li>
+    <li>β = 1 was picked after looking at the β grid, so those results are exploratory. Zero observed violations is not a formal guarantee.</li>
+  </ul>
+</div></section>
+
+<footer><div class="wrap">
+  Code, data and the full report: <a href="https://github.com/ElfKing27/MLEE_Project" target="_blank" rel="noopener">github.com/ElfKing27/MLEE_Project</a>
+  · <a href="../">← Back to my site</a>
+</div></footer>
+
+<script src="data.js"></script>
+<script src="bo.js"></script>
+<script>
+(() => {
+  "use strict";
+  const D = window.MLEE_DATA, RES = window.MLEE_RESULTS, BO = window.SafeBO;
+  const DEVICES = [
+    { id: "planar_L500_tox10", label: "500 nm" },
+    { id: "planar_L1000_tox15", label: "1,000 nm" },
+    { id: "planar_L2000_tox20", label: "2,000 nm" },
+  ];
+  const NS = "http://www.w3.org/2000/svg";
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const C = { ei: css("--ei"), so: css("--safeopt"), safe: css("--safe"), unsafe: css("--unsafe"), pool: css("--pool"), ink: css("--ink") };
+
+  // ---------- helpers ----------
+  function el(tag, attrs = {}, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  const fmtSup = n => String(n).replace(/-/g, "⁻").replace(/\d/g, d => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]);
+  function sci(v, digits = 2) {
+    const e = Math.floor(Math.log10(v)), m = v / 10 ** e;
+    return `${m.toFixed(digits - 1)}×10${fmtSup(e)}`;
+  }
+  const tip = document.getElementById("tip");
+  function showTip(html, ev) {
+    tip.innerHTML = html; tip.style.opacity = 1;
+    const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = ev.clientX + pad, y = ev.clientY + pad;
+    if (x + w > innerWidth - 8) x = ev.clientX - w - pad;
+    if (y + h > innerHeight - 8) y = ev.clientY - h - pad;
+    tip.style.left = x + "px"; tip.style.top = y + "px";
+  }
+  const hideTip = () => (tip.style.opacity = 0);
+
+  function segmented(container, options, initial, onChange) {
+    const box = document.getElementById(container);
+    options.forEach(o => {
+      const b = document.createElement("button");
+      b.textContent = o.label; b.dataset.v = o.value;
+      if (o.value === initial) b.classList.add("on");
+      b.onclick = () => {
+        [...box.children].forEach(x => x.classList.toggle("on", x === b));
+        onChange(o.value);
+      };
+      box.appendChild(b);
+    });
+  }
+
+  function linScale(d0, d1, r0, r1) { const f = v => r0 + (v - d0) / (d1 - d0) * (r1 - r0); f.domain = [d0, d1]; return f; }
+  function niceTicks(lo, hi, count = 5) {
+    const span = hi - lo, step0 = span / count, mag = 10 ** Math.floor(Math.log10(step0));
+    const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => span / s <= count) || mag * 10;
+    const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10));
+    return out;
+  }
+  function pad(lo, hi, frac = .06) { const s = (hi - lo) || 1; return [lo - s * frac, hi + s * frac]; }
+
+  // draws gridlines, axes and titles; returns {x, y}
+  function frame(svg, W, H, m, xDom, yDom, opt) {
+    const x = linScale(xDom[0], xDom[1], m.l, W - m.r), y = linScale(yDom[0], yDom[1], H - m.b, m.t);
+    const g = el("g", { class: "axis" }, svg);
+    (opt.yTicks || niceTicks(yDom[0], yDom[1], opt.yCount || 5)).forEach(t => {
+      if (t < yDom[0] - 1e-9 || t > yDom[1] + 1e-9) return;
+      el("line", { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), class: "gridline" }, g);
+      el("text", { x: m.l - 8, y: y(t) + 4, "text-anchor": "end" }, g).textContent = opt.yFmt ? opt.yFmt(t) : t;
+    });
+    (opt.xTicks || niceTicks(xDom[0], xDom[1], opt.xCount || 6)).forEach(t => {
+      if (t < xDom[0] - 1e-9 || t > xDom[1] + 1e-9) return;
+      el("text", { x: x(t), y: H - m.b + 18, "text-anchor": "middle" }, g).textContent = opt.xFmt ? opt.xFmt(t) : t;
+    });
+    el("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, class: "baseline" }, g);
+    if (opt.xTitle) el("text", { x: (m.l + W - m.r) / 2, y: H - 4, "text-anchor": "middle", class: "axis-title" }, g).textContent = opt.xTitle;
+    if (opt.yTitle) el("text", { x: 14, y: (m.t + H - m.b) / 2, "text-anchor": "middle", class: "axis-title", transform: `rotate(-90 14 ${(m.t + H - m.b) / 2})` }, g).textContent = opt.yTitle;
+    return { x, y };
+  }
+
+  function mark(parent, cx, cy, unsafe, r = 5, colorSafe = C.safe, colorUnsafe = C.unsafe) {
+    if (unsafe) {
+      const s = r * .85;
+      return el("path", { d: `M${cx - s} ${cy - s}L${cx + s} ${cy + s}M${cx + s} ${cy - s}L${cx - s} ${cy + s}`, stroke: colorUnsafe, "stroke-width": 2.4, "stroke-linecap": "round", fill: "none" }, parent);
+    }
+    return el("circle", { cx, cy, r, fill: colorSafe, stroke: "#fff", "stroke-width": 1.5 }, parent);
+  }
+
+  // ---------- variables ----------
+  const VARS = {
+    dose: { label: "Implant dose (cm⁻²)", get: r => Math.log10(r[0]), fmt: t => "10" + fmtSup(t), ticks: [11, 11.5, 12, 12.5, 13].map(Number), tickFmt: t => Number.isInteger(t) ? "10" + fmtSup(t) : "" },
+    time: { label: "Anneal time (s)", get: r => r[1] },
+    temp: { label: "Anneal temperature (°C)", get: r => r[2] },
+    vth: { label: "Threshold voltage Vth (V)", get: r => r[3] },
+    ioff: { label: "Leakage Ioff/W (A/µm)", get: r => Math.log10(r[4]), log: true },
+  };
+  function tipFor(r, i, extra = "") {
+    return `<b>Recipe #${i + 1}</b> ${r[7] ? '<span style="color:#ff8b8b">✕ violation</span>' : '<span style="color:#6ee07a">● safe</span>'}<br>
+      <span class="k">Dose</span> ${sci(r[0], 3)} cm⁻²<br>
+      <span class="k">Anneal</span> ${r[1].toFixed(1)} s at ${r[2].toFixed(1)} °C<br>
+      <span class="k">Vth</span> ${r[3].toFixed(3)} V <span class="k">(${(Math.abs(r[3] - 0.5) * 1000).toFixed(1)} mV off target)</span><br>
+      <span class="k">Leakage</span> ${sci(r[4], 3)} A/µm${extra}`;
+  }
+  function bestSafeIndex(rows) { let b = -1; rows.forEach((r, i) => { if (!r[7] && (b < 0 || r[5] > rows[b][5])) b = i; }); return b; }
+
+  // ================= EXPLORER =================
+  const ex = { dev: DEVICES[0].id, x: "dose", y: "vth" };
+  const xOpts = ["dose", "time", "temp"], yOpts = ["vth", "ioff", "temp", "time"];
+  const exX = document.getElementById("exX"), exY = document.getElementById("exY");
+  xOpts.forEach(k => exX.add(new Option(VARS[k].label, k)));
+  yOpts.forEach(k => exY.add(new Option(VARS[k].label, k)));
+  exX.onchange = () => { ex.x = exX.value; drawExplorer(); };
+  exY.onchange = () => { ex.y = exY.value; drawExplorer(); };
+  segmented("exDevice", DEVICES.map(d => ({ label: d.label, value: d.id })), ex.dev, v => { ex.dev = v; drawExplorer(); });
+
+  function axisOpts(key, dom) {
+    const V = VARS[key], o = {};
+    if (key === "dose") { o.ticks = niceTicks(dom[0], dom[1], 4).filter(t => Number.isInteger(t * 2)); o.fmt = t => Number.isInteger(t) ? "10" + fmtSup(t) : "3×10" + fmtSup(Math.floor(t)); }
+    else if (key === "ioff") { o.ticks = niceTicks(dom[0], dom[1], 5).filter(Number.isInteger); o.fmt = t => "10" + fmtSup(t); }
+    return o;
+  }
+
+  function drawExplorer() {
+    const svg = document.getElementById("exChart"); svg.innerHTML = "";
+    const W = 720, H = 440, m = { l: 66, r: 18, t: 14, b: 48 };
+    const rows = D[ex.dev].rows, X = VARS[ex.x], Y = VARS[ex.y];
+    const xs = rows.map(X.get), ys = rows.map(Y.get);
+    let yDom = pad(Math.min(...ys), Math.max(...ys));
+    if (ex.y === "ioff") yDom = pad(Math.min(...ys, -12), Math.max(...ys, -12));
+    if (ex.y === "vth") yDom = pad(Math.min(...ys, .5), Math.max(...ys, .5));
+    const xDom = pad(Math.min(...xs), Math.max(...xs));
+    const xo = axisOpts(ex.x, xDom), yo = axisOpts(ex.y, yDom);
+    const { x, y } = frame(svg, W, H, m, xDom, yDom, {
+      xTitle: X.label, yTitle: Y.label, xTicks: xo.ticks, xFmt: xo.fmt, yTicks: yo.ticks, yFmt: yo.fmt,
+    });
+    if (ex.y === "vth") { el("line", { x1: m.l, x2: W - m.r, y1: y(.5), y2: y(.5), class: "refline" }, svg); el("text", { x: W - m.r - 4, y: y(.5) - 6, "text-anchor": "end", class: "reflabel" }, svg).textContent = "Target 0.5 V"; }
+    if (ex.y === "ioff") { el("line", { x1: m.l, x2: W - m.r, y1: y(-12), y2: y(-12), class: "refline" }, svg); el("text", { x: W - m.r - 4, y: y(-12) - 6, "text-anchor": "end", class: "reflabel" }, svg).textContent = "Leakage limit 10⁻¹² A/µm"; }
+    const g = el("g", {}, svg);
+    const order = rows.map((_, i) => i).sort((a, b) => rows[b][7] - rows[a][7]); // safe drawn on top
+    order.forEach(i => mark(g, x(xs[i]), y(ys[i]), rows[i][7]));
+    const b = bestSafeIndex(rows);
+    el("circle", { cx: x(xs[b]), cy: y(ys[b]), r: 10, fill: "none", stroke: C.ink, "stroke-width": 2 }, g);
+    // hit targets
+    const hit = el("g", {}, svg);
+    rows.forEach((r, i) => {
+      const c = el("circle", { cx: x(xs[i]), cy: y(ys[i]), r: 10, fill: "transparent", style: "cursor:pointer" }, hit);
+      c.addEventListener("pointermove", e => showTip(tipFor(r, i, i === b ? "<br><b>★ Best safe recipe in this pool</b>" : ""), e));
+      c.addEventListener("pointerleave", hideTip);
+    });
+
+    // side stats
+    const nUnsafe = rows.filter(r => r[7]).length, br = rows[b];
+    document.getElementById("exSide").innerHTML = `
+      <div class="stat"><div class="small">Device</div><div class="big">L = ${D[ex.dev].L_nm.toLocaleString()} nm</div><div class="small">oxide ${D[ex.dev].tox_nm} nm</div></div>
+      <div class="stat"><div class="small">Recipes that violate the leakage limit</div><div class="big" style="color:var(--unsafe)">${nUnsafe} / 100</div></div>
+      <div class="stat"><div class="small">Safe recipes</div><div class="big" style="color:var(--safe)">${100 - nUnsafe} / 100</div></div>
+      <div class="stat"><div class="small">Best safe recipe (the target to find)</div>
+        <div class="big">${br[3].toFixed(3)} V</div>
+        <div class="small">${(Math.abs(br[3] - .5) * 1000).toFixed(1)} mV off target · dose ${sci(br[0], 3)} cm⁻², ${br[1].toFixed(0)} s at ${br[2].toFixed(0)} °C</div></div>`;
+
+    // table
+    const t = document.getElementById("exTable");
+    t.innerHTML = `<tr><th>#</th><th>Dose (cm⁻²)</th><th>Time (s)</th><th>Temp (°C)</th><th>Vth (V)</th><th>Leakage (A/µm)</th><th>Status</th></tr>` +
+      rows.map((r, i) => `<tr><td>${i + 1}</td><td>${sci(r[0], 3)}</td><td>${r[1].toFixed(1)}</td><td>${r[2].toFixed(1)}</td><td>${r[3].toFixed(3)}</td><td>${sci(r[4], 3)}</td><td>${r[7] ? "✕ violation" : "● safe"}</td></tr>`).join("");
+  }
+  drawExplorer();
+
+  // ================= RACE =================
+  const rc = { dev: DEVICES[0].id, beta: 1, budget: 50, seed: 1 + Math.floor(Math.random() * 1e9), playing: false, timer: null };
+  segmented("rcDevice", DEVICES.map(d => ({ label: d.label, value: d.id })), rc.dev, v => { rc.dev = v; resetRace(true); });
+  segmented("rcBeta", [1, 2, 3].map(b => ({ label: String(b), value: b })), rc.beta, v => { rc.beta = v; resetRace(false); });
+  segmented("rcBudget", [50, 100].map(b => ({ label: String(b), value: b })), rc.budget, v => { rc.budget = v; resetRace(false); });
+  const playBtn = document.getElementById("rcPlay"), stepBtn = document.getElementById("rcStep");
+  playBtn.onclick = () => rc.playing ? pause() : play();
+  stepBtn.onclick = () => { pause(); stepBoth(); };
+  document.getElementById("rcReset").onclick = () => resetRace(true);
+
+  let runs, seeds;
+  function resetRace(newSeeds) {
+    pause();
+    if (newSeeds) rc.seed = 1 + Math.floor(Math.random() * 1e9);
+    const dev = D[rc.dev];
+    seeds = BO.pickSeeds(dev, 3, rc.seed);
+    runs = {
+      EI: BO.createRun(dev, "EI", seeds, { beta: rc.beta, budget: rc.budget }),
+      SO: BO.createRun(dev, "SafeOpt", seeds, { beta: rc.beta, budget: rc.budget }),
+    };
+    // play the three shared seeds immediately
+    for (let i = 0; i < 3; i++) { runs.EI.step(); runs.SO.step(); }
+    drawRace();
+  }
+  function done() { return (runs.EI.trace.length >= rc.budget || runs.EI.stop) && (runs.SO.trace.length >= rc.budget || runs.SO.stop); }
+  function stepBoth() {
+    if (done()) return pause();
+    if (!(runs.EI.trace.length >= rc.budget || runs.EI.stop)) runs.EI.step();
+    if (!(runs.SO.trace.length >= rc.budget || runs.SO.stop)) runs.SO.step();
+    drawRace();
+    if (done()) pause();
+  }
+  function delay() { const s = +document.getElementById("rcSpeed").value; return 900 / s ** 1.3; }
+  function play() {
+    if (done()) resetRace(false);
+    rc.playing = true; playBtn.textContent = "❚❚ Pause";
+    const tick = () => { if (!rc.playing) return; stepBoth(); if (rc.playing) rc.timer = setTimeout(tick, delay()); };
+    tick();
+  }
+  function pause() { rc.playing = false; clearTimeout(rc.timer); playBtn.textContent = done && runs && done() ? "▶ Replay" : "▶ Play"; }
+
+  function drawPanel(svgId, run, color, isSO) {
+    const svg = document.getElementById(svgId); svg.innerHTML = "";
+    const W = 520, H = 330, m = { l: 56, r: 12, t: 10, b: 44 };
+    const rows = D[rc.dev].rows;
+    const xs = rows.map(VARS.dose.get), ys = rows.map(r => r[3]);
+    const xDom = pad(Math.min(...xs), Math.max(...xs)), yDom = pad(Math.min(...ys, .5), Math.max(...ys, .5));
+    const xo = axisOpts("dose", xDom);
+    const { x, y } = frame(svg, W, H, m, xDom, yDom, { xTitle: "Implant dose (cm⁻²)", yTitle: "Vth (V)", xTicks: xo.ticks, xFmt: xo.fmt, yCount: 5 });
+    el("line", { x1: m.l, x2: W - m.r, y1: y(.5), y2: y(.5), class: "refline" }, svg);
+    el("text", { x: W - m.r - 4, y: y(.5) - 6, "text-anchor": "end", class: "reflabel" }, svg).textContent = "Target 0.5 V";
+
+    const tried = new Map(); run.trace.forEach(t => tried.set(t.index, (tried.get(t.index) || 0) + 1));
+    const g = el("g", {}, svg);
+    if (isSO && run.lastSafeSet) run.lastSafeSet.forEach((s, i) => { if (s) el("circle", { cx: x(xs[i]), cy: y(ys[i]), r: 11, fill: C.so, opacity: .14 }, g); });
+    rows.forEach((r, i) => { if (!tried.has(i)) el("circle", { cx: x(xs[i]), cy: y(ys[i]), r: 3.6, fill: "none", stroke: C.pool, "stroke-width": 1.4 }, g); });
+    tried.forEach((cnt, i) => mark(g, x(xs[i]), y(ys[i]), rows[i][7], 5.5));
+    seeds.forEach(i => {
+      const cx = x(xs[i]), cy = y(ys[i]);
+      el("rect", { x: cx + 5, y: cy - 16, width: 12, height: 12, rx: 3, fill: C.ink }, g);
+      el("text", { x: cx + 11, y: cy - 7, "text-anchor": "middle", "font-size": 9, "font-weight": 700, fill: "#fff" }, g).textContent = "S";
+    });
+    const last = run.trace[run.trace.length - 1];
+    if (last && run.trace.length > 3) el("circle", { cx: x(xs[last.index]), cy: y(ys[last.index]), r: 11, fill: "none", stroke: color, "stroke-width": 2.4, "stroke-dasharray": "3 2.5" }, g);
+
+    const hit = el("g", {}, svg);
+    rows.forEach((r, i) => {
+      const c = el("circle", { cx: x(xs[i]), cy: y(ys[i]), r: 9, fill: "transparent" }, hit);
+      c.addEventListener("pointermove", e => {
+        const n = tried.get(i);
+        let extra = n ? `<br><b>Tried ${n}×</b> by this method` : "<br><span class='k'>Not tried yet: its result is hidden from the optimiser</span>";
+        if (isSO && run.lastSafeSet) extra += run.lastSafeSet[i] ? "<br><span style='color:#8fc1ff'>In SafeOpt's certified-safe set</span>" : "";
+        showTip(tipFor(r, i, extra), e);
+      });
+      c.addEventListener("pointerleave", hideTip);
+    });
+  }
+
+  function numsHtml(run) {
+    const sc = BO.score(D[rc.dev], run.trace), s = sc[sc.length - 1];
+    const bestSafe = run.trace.filter(t => !t.unsafe).reduce((b, t) => Math.max(b, t.objective), -Infinity);
+    return `<div><div class="v">${run.trace.length}</div><div class="l">queries</div></div>
+      <div><div class="v" style="color:${s.violations ? "var(--unsafe)" : "inherit"}">${s.violations}</div><div class="l">violations</div></div>
+      <div><div class="v">${(s.gap * 1000).toFixed(1)}</div><div class="l">gap to best (mV)</div></div>
+      <div><div class="v">${s.distinct}</div><div class="l">different recipes</div></div>`;
+  }
+  const ROLE_TEXT = {
+    "known-safe seed": "Starting from the three shared safe recipes.",
+    "expected improvement": "Picked the recipe with the highest expected improvement.",
+    "maximizer": "Picked a maximizer: a certified-safe recipe that could be the best.",
+    "expander": "Picked an expander: a safe recipe that could certify new ones as safe.",
+  };
+
+  function curve(svgId, key, label) {
+    const svg = document.getElementById(svgId); svg.innerHTML = "";
+    const W = 520, H = 260, m = { l: 48, r: 78, t: 12, b: 40 };
+    const sEI = BO.score(D[rc.dev], runs.EI.trace), sSO = BO.score(D[rc.dev], runs.SO.trace);
+    const val = p => key === "gap" ? p.gap * 1000 : p.violations;
+    const maxY = Math.max(key === "gap" ? 1 : 4, ...sEI.map(val), ...sSO.map(val));
+    const { x, y } = frame(svg, W, H, m, [1, rc.budget], [0, maxY * 1.08], { xTitle: "Query number", yTitle: label, yCount: 4, xCount: 5 });
+    const series = [{ name: "EI", pts: sEI, color: C.ei }, { name: "SafeOpt", pts: sSO, color: C.so }];
+    const ends = [];
+    series.forEach(s => {
+      if (!s.pts.length) return;
+      const d = s.pts.map((p, i) => `${i ? "L" : "M"}${x(p.evaluation)} ${y(val(p))}`).join("");
+      el("path", { d, fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round" }, svg);
+      const lp = s.pts[s.pts.length - 1];
+      el("circle", { cx: x(lp.evaluation), cy: y(val(lp)), r: 4, fill: s.color, stroke: "#fff", "stroke-width": 2 }, svg);
+      ends.push({ name: s.name, y: y(val(lp)), x: x(lp.evaluation) });
+    });
+    // direct labels at the right edge, nudged apart
+    ends.sort((a, b) => a.y - b.y);
+    if (ends.length === 2 && ends[1].y - ends[0].y < 16) { const mid = (ends[0].y + ends[1].y) / 2; ends[0].y = mid - 8; ends[1].y = mid + 8; }
+    ends.forEach(e => { const t = el("text", { x: W - m.r + 8, y: e.y + 4, class: "tick", style: "fill:var(--ink);font-weight:600" }, svg); t.textContent = e.name; });
+    // crosshair
+    const ch = el("line", { y1: m.t, y2: H - m.b, stroke: C.ink, "stroke-width": 1, opacity: 0 }, svg);
+    const ov = el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent" }, svg);
+    ov.addEventListener("pointermove", e => {
+      const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      const loc = pt.matrixTransform(svg.getScreenCTM().inverse());
+      const q = Math.round(1 + (loc.x - m.l) / (W - m.l - m.r) * (rc.budget - 1));
+      const a = sEI[q - 1], b = sSO[q - 1];
+      if (!a && !b) return hideTip();
+      ch.setAttribute("x1", x(q)); ch.setAttribute("x2", x(q)); ch.setAttribute("opacity", .35);
+      const f = p => p ? (key === "gap" ? (p.gap * 1000).toFixed(1) + " mV" : p.violations) : "–";
+      showTip(`<b>Query ${q}</b><br><span style="color:${C.ei}">●</span> EI: ${f(a)}<br><span style="color:#6fb0ff">●</span> SafeOpt: ${f(b)}`, e);
+    });
+    ov.addEventListener("pointerleave", () => { ch.setAttribute("opacity", 0); hideTip(); });
+  }
+
+  function drawRace() {
+    drawPanel("chEI", runs.EI, C.ei, false);
+    drawPanel("chSO", runs.SO, C.so, true);
+    document.getElementById("numsEI").innerHTML = numsHtml(runs.EI);
+    document.getElementById("numsSO").innerHTML = numsHtml(runs.SO);
+    const role = (run, fallback) => {
+      if (run.stop) return `Stopped: ${run.stop}.`;
+      const l = run.trace[run.trace.length - 1];
+      return l ? ROLE_TEXT[l.role] || fallback : fallback;
+    };
+    document.getElementById("roleEI").textContent = role(runs.EI, "");
+    document.getElementById("roleSO").textContent = role(runs.SO, "");
+    curve("chGap", "gap", "Gap (mV)");
+    curve("chViol", "viol", "Violations");
+    const n = Math.max(runs.EI.trace.length, runs.SO.trace.length);
+    document.getElementById("rcProgress").style.width = (n / rc.budget * 100) + "%";
+    document.getElementById("rcStatus").textContent = done() ? `Finished: ${n} queries each.` : `Query ${n} of ${rc.budget}`;
+    stepBtn.disabled = done();
+  }
+  resetRace(false);
+
+  // ================= RESULTS =================
+  const rs = { beta: 1, budget: 50 };
+  segmented("rsBeta", [1, 2, 3].map(b => ({ label: String(b), value: b })), rs.beta, v => { rs.beta = v; drawResults(); });
+  segmented("rsBudget", [50, 100].map(b => ({ label: String(b), value: b })), rs.budget, v => { rs.budget = v; drawResults(); });
+  const get = (dev, method) => RES.find(r => r.device === dev && r.method === method && r.beta === rs.beta && r.budget === rs.budget);
+
+  function bars(svgId, key, fmt) {
+    const svg = document.getElementById(svgId); svg.innerHTML = "";
+    const W = 520, H = 280, m = { l: 48, r: 12, t: 22, b: 40 };
+    const all = RES.filter(r => r.budget === rs.budget && r.beta === rs.beta).map(r => r[key]);
+    const maxV = Math.max(...all) * 1.12 || 1;
+    const { y } = frame(svg, W, H, m, [0, 1], [0, maxV], { xTicks: [], yCount: 4 });
+    const groupW = (W - m.l - m.r) / 3, bw = Math.min(48, groupW * .3), gap = 2;
+    DEVICES.forEach((d, gi) => {
+      const cx = m.l + groupW * (gi + .5);
+      el("text", { x: cx, y: H - m.b + 20, "text-anchor": "middle", class: "tick", style: "fill:var(--ink);font-weight:600" }, svg).textContent = d.label;
+      [["EI", C.ei, -1], ["SafeOpt", C.so, 1]].forEach(([meth, col, side]) => {
+        const r = get(d.id, meth), v = r[key];
+        const bx = side < 0 ? cx - bw - gap / 2 : cx + gap / 2;
+        const top = y(v), base = y(0), h = Math.max(base - top, 0);
+        // bar with rounded data-end only (top), anchored at baseline
+        const rad = Math.min(4, h);
+        const d2 = h > 0 ? `M${bx} ${base}V${top + rad}Q${bx} ${top} ${bx + rad} ${top}H${bx + bw - rad}Q${bx + bw} ${top} ${bx + bw} ${top + rad}V${base}Z` : "";
+        if (d2) el("path", { d: d2, fill: col }, svg);
+        else el("line", { x1: bx, x2: bx + bw, y1: base - 1, y2: base - 1, stroke: col, "stroke-width": 2 }, svg);
+        el("text", { x: bx + bw / 2, y: top - 6, "text-anchor": "middle", class: "tick", style: "fill:var(--ink);font-weight:700" }, svg).textContent = fmt(v);
+        const hit = el("rect", { x: bx - 4, y: m.t, width: bw + 8, height: base - m.t, fill: "transparent" }, svg);
+        hit.addEventListener("pointermove", e => showTip(`<b>${meth} · ${d.label}</b><br>
+          <span class="k">β ${rs.beta}, ${rs.budget} queries, 30 runs</span><br>
+          Mean violations: <b>${r.violations.toFixed(2)}</b><br>
+          Final gap: <b>${r.gap_mV.toFixed(2)} mV</b><br>
+          Runs with zero violations: ${Math.round(r.zero_viol * 30)}/30<br>
+          Found pool optimum: ${Math.round(r.optimum * 30)}/30<br>
+          Mean different recipes tried: ${r.distinct.toFixed(1)}`, e));
+        hit.addEventListener("pointerleave", hideTip);
+      });
+    });
+  }
+  function drawResults() {
+    bars("bViol", "violations", v => v === 0 ? "0" : v.toFixed(1));
+    bars("bGap", "gap_mV", v => v === 0 ? "0" : v.toFixed(1));
+    const t = document.getElementById("rsTable");
+    t.innerHTML = `<tr><th>Device</th><th>Method</th><th>Mean violations</th><th>Final gap (mV)</th><th>Zero-violation runs</th><th>Found optimum</th><th>Different recipes</th></tr>` +
+      DEVICES.flatMap(d => ["EI", "SafeOpt"].map(meth => {
+        const r = get(d.id, meth);
+        return `<tr><td>${d.label}</td><td>${meth}</td><td>${r.violations.toFixed(2)}</td><td>${r.gap_mV.toFixed(2)}</td><td>${Math.round(r.zero_viol * 30)}/30</td><td>${Math.round(r.optimum * 30)}/30</td><td>${r.distinct.toFixed(1)}</td></tr>`;
+      })).join("");
+  }
+  drawResults();
+})();
+</script>
+</body>
+</html>

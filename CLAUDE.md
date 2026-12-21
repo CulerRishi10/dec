@@ -6,6 +6,7 @@ when Rishikesh corrects me or tells me a new preference, update this file.
 ## About Rishikesh
 - Electronics engineering student.
 - Loves playing football.
+- Loves to volunteer teaching underprivileged children.
 
 ## Current subjects (this semester)
 - Power Electronics
